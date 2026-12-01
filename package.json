@@ -1,0 +1,45 @@
+{
+  "name": "@gelatinbookings/kit",
+  "version": "0.1.0",
+  "description": "Gelatin's partner kit: ready-made talent screens (lineup, profile, talent grid, marketplace) any app can install and style to its own brand, over Gelatin's Partner API.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gelatinbookings/kit.git"
+  },
+  "homepage": "https://www.gelatinbookings.com/developers",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist",
+    "styles.css",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "import": "./dist/server/index.js"
+    },
+    "./styles.css": "./styles.css",
+    "./mock": {
+      "types": "./dist/mock.d.ts",
+      "import": "./dist/mock.js"
+    }
+  },
+  "peerDependencies": {
+    "react": ">=18.3",
+    "react-dom": ">=18.3"
+  },
+  "dependencies": {
+    "@radix-ui/react-dialog": "^1.1.15",
+    "@stripe/stripe-js": "^9.4.0",
+    "lucide-react": "^1.14.0"
+  }
+}

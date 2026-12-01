@@ -1,0 +1,7 @@
+"use client";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+/** Stands in for Stripe's checkout, which needs live keys. Stripe's frame is always light. */
+export function MockCheckoutFrame({ total, onComplete }) {
+    const field = "gk:flex gk:h-10 gk:items-center gk:px-3 gk:text-sm";
+    return (_jsxs("div", { className: "gk:flex gk:flex-col gk:gap-2.5 gk:rounded-lg gk:border gk:border-slate-200 gk:bg-white gk:p-4 gk:text-[#30313d]", children: [_jsx("p", { className: "gk:text-xs gk:font-medium", children: "Email" }), _jsx("div", { className: `${field} gk:rounded-md gk:border gk:border-[#e0e0e6]`, children: "organizer@example.com" }), _jsx("p", { className: "gk:text-xs gk:font-medium", children: "Card information" }), _jsxs("div", { className: "gk:overflow-hidden gk:rounded-md gk:border gk:border-[#e0e0e6]", children: [_jsx("div", { className: `${field} gk:border-b gk:border-[#e0e0e6] gk:text-[#6d6e78]`, children: "4242 4242 4242 4242" }), _jsxs("div", { className: "gk:grid gk:grid-cols-2", children: [_jsx("div", { className: `${field} gk:border-r gk:border-[#e0e0e6] gk:text-[#6d6e78]`, children: "12 / 30" }), _jsx("div", { className: `${field} gk:text-[#6d6e78]`, children: "123" })] })] }), _jsxs("button", { type: "button", onClick: onComplete, className: "gk:h-11 gk:cursor-pointer gk:rounded-md gk:bg-[#30313d] gk:text-sm gk:font-medium gk:text-white", children: ["Pay ", total] }), _jsx("p", { className: "gk:text-center gk:text-[11px] gk:text-[#6d6e78]", children: "Secure checkout \u00B7 served by Gelatin" })] }));
+}
