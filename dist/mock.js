@@ -136,11 +136,12 @@ export function createMockApi(options = {}) {
         const window = options.cancelWindow ?? "over_7_days";
         const djKeeps = Math.round(request.feeCents * DJ_SHARE[window]);
         const base = { booking_id: bookingId, cancellable: true, blocked_reason: null, currency: "usd" };
-        if (request.deal === "make_a_deal") {
-            return { ...base, deal: "make_a_deal", charged_cents: 0, refund_cents: 0, dj_keeps_cents: djKeeps, gelatin_keeps_cents: 0, hold_released: false, rule: { code: window, text: djKeeps > 0 ? `You owe the DJ ${window === "two_to_7_days" ? "half their fee" : "their whole fee"}, paid to them directly.` : "7 or more days before the event, cancelling costs nothing." } };
+        // GEL-802: once Make a Deal's $7 is charged it's kept, and the DJ's share is owed directly.
+        if (request.deal === "make_a_deal" && request.status === "confirmed") {
+            return { ...base, deal: "make_a_deal", charged_cents: SERVICE_FEE_CENTS, refund_cents: 0, dj_keeps_cents: djKeeps, gelatin_keeps_cents: SERVICE_FEE_CENTS, hold_released: false, rule: { code: window, text: djKeeps > 0 ? `You owe the DJ ${window === "two_to_7_days" ? "half their fee" : "their whole fee"}, paid to them directly.` : "7 or more days before the event, cancelling costs nothing." } };
         }
         if (request.status !== "confirmed") {
-            return { ...base, deal: "confirm_and_book", charged_cents: 0, refund_cents: 0, dj_keeps_cents: 0, gelatin_keeps_cents: 0, hold_released: true, rule: { code: "free_before_acceptance", text: RULES.hold } };
+            return { ...base, deal: request.deal ?? "confirm_and_book", charged_cents: 0, refund_cents: 0, dj_keeps_cents: 0, gelatin_keeps_cents: 0, hold_released: true, rule: { code: "free_before_acceptance", text: RULES.hold } };
         }
         return {
             ...base,
@@ -232,15 +233,15 @@ export function createMockApi(options = {}) {
             const engagements = input.offers.map((offer, index) => {
                 const requestId = `req_${offer.djId}_${Date.now()}_${index}`;
                 const deal = offer.deal ?? "confirm_and_book";
-                // Make a Deal has no hold and no service fee line: the total is the DJ's fee, paid to them directly.
+                // Make a Deal's total is the DJ's fee, paid to them directly; its card holds Gelatin's $7 alone (GEL-802).
                 const total = deal === "make_a_deal" ? offer.feeCents : offer.feeCents + SERVICE_FEE_CENTS;
                 requests.set(requestId, {
                     external_request_id: offer.externalRequestId,
                     request_id: requestId,
                     dj_id: offer.djId,
-                    status: deal === "make_a_deal" ? "requested" : "authorization_required",
+                    status: "authorization_required",
                     offer_revision: 1,
-                    pending_party: deal === "make_a_deal" ? "dj" : null,
+                    pending_party: null,
                     amount: { currency: "usd", total_cents: total },
                     ...(deal === "make_a_deal" ? { deal } : {}),
                     feeCents: offer.feeCents,
@@ -268,7 +269,8 @@ export function createMockApi(options = {}) {
             const request = requests.get(requestId);
             if (!request?.amount)
                 throw new LineupApiError("resource_unavailable", "This offer can't be paid.", 409);
-            return { client_secret: "preview_secret", publishable_key: "preview_key", total_cents: request.amount.total_cents, currency: "usd" };
+            const held = request.deal === "make_a_deal" ? SERVICE_FEE_CENTS : request.amount.total_cents;
+            return { client_secret: "preview_secret", publishable_key: "preview_key", total_cents: held, currency: "usd" };
         },
         async createEventPaymentSession() {
             await wait(700);
@@ -279,7 +281,7 @@ export function createMockApi(options = {}) {
             const waiting = [...requests.values()].filter((request) => request.status === "authorization_required");
             if (waiting.length === 0)
                 throw new LineupApiError("nothing_to_pay", "No DJ on this event needs a card hold now.", 409);
-            return { client_secret: "preview_secret", publishable_key: "preview_key", total_cents: waiting.reduce((sum, request) => sum + (request.amount?.total_cents ?? 0), 0), currency: "usd", dj_count: waiting.length };
+            return { client_secret: "preview_secret", publishable_key: "preview_key", total_cents: waiting.reduce((sum, request) => sum + (request.deal === "make_a_deal" ? SERVICE_FEE_CENTS : (request.amount?.total_cents ?? 0)), 0), currency: "usd", dj_count: waiting.length };
         },
         async previewCancellation({ bookingId }) {
             await wait(500);

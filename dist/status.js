@@ -16,29 +16,32 @@ export const DEAL_UI = {
     },
     make_a_deal: {
         label: "Make a Deal",
-        hint: (djName) => `No card hold and no charge here. You pay ${djName} directly, and they confirm it after the night.`,
+        hint: (djName) => `Gelatin's $7 service fee is held on your card and charged only if ${djName} accepts. You pay ${djName} their fee directly, and they confirm it after the night.`,
     },
 };
 export const DEAL_OPTIONS = Object.keys(DEAL_UI).map((value) => ({ value, label: DEAL_UI[value].label }));
-/** The pill for a status. Make a Deal has no card, so its waiting label says so. */
+/** The pill for a status. Make a Deal holds only Gelatin's $7, so its waiting label says so. */
 export function statusUi(status, deal = "confirm_and_book") {
     const ui = STATUS_UI[status];
     if (deal === "make_a_deal" && status === "requested")
-        return { ...ui, label: "Waiting for the DJ" };
+        return { ...ui, label: "$7 held · waiting for the DJ" };
     return ui;
 }
 /** The sentence under a booking row. `total` is Gelatin's figure, already formatted. */
 export function statusLine(status, djName, total, deal = "confirm_and_book") {
+    // GEL-802: Make a Deal holds and charges Gelatin's $7; `total` is the DJ's fee, paid directly.
     if (deal === "make_a_deal") {
         switch (status) {
+            case "authorization_required":
+                return `${djName} won't see this request until Gelatin's $7 service fee is held on your card. You pay them ${total} directly.`;
             case "requested":
-                return `${djName} has your offer of ${total}. No card is held: you pay them directly.`;
+                return `Gelatin's $7 is held on your card and charged only if ${djName} accepts. You pay them ${total} directly.`;
             case "negotiating":
                 return `You and ${djName} are working out the fee in Gelatin.`;
             case "reauthorization_required":
-                return `${djName} came back with a new fee of ${total}. Review it in Gelatin.`;
+                return `${djName} came back with a new fee of ${total}. Gelatin's $7 is held again for it once you agree.`;
             case "confirmed":
-                return `${djName} is on your lineup. You pay them ${total} directly, and they'll confirm it after the night.`;
+                return `${djName} is on your lineup. Gelatin's $7 was charged; you pay them ${total} directly, and they'll confirm it after the night.`;
             default:
                 break;
         }
@@ -66,9 +69,11 @@ export const LOST_STATUSES = ["declined", "expired", "cancelled"];
 export function isLost(status) {
     return LOST_STATUSES.includes(status);
 }
-/** The row offers cancel and replace once the card is held or the DJ is confirmed. A Make a Deal offer holds no card, so it waits for confirmed. */
-export function canCancel(status, deal = "confirm_and_book") {
-    return status === "confirmed" || (status === "requested" && deal === "confirm_and_book");
+/** The row offers cancel and replace once the card is held or the DJ is confirmed; Make a Deal holds Gelatin's $7 too (GEL-802). */
+// The deal stays in the signature for apps that pass it; both deals cancel the same way now.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function canCancel(status, _deal = "confirm_and_book") {
+    return status === "confirmed" || status === "requested";
 }
 /** A DJ still has to answer, so the status can change without the organizer doing anything. */
 export function isWaitingOnDj(status) {

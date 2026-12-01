@@ -1,6 +1,6 @@
 {
   "name": "@gelatinbookings/kit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Gelatin's partner kit: ready-made talent screens (lineup, profile, talent grid, marketplace) any app can install and style to its own brand, over Gelatin's Partner API.",
   "license": "MIT",
   "repository": {

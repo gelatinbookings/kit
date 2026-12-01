@@ -108,8 +108,8 @@ export function sendFootnote(items) {
     if (deals === 0)
         return "Each DJ is a separate booking, with its own card hold. A $7 Gelatin service fee is added to each one. You'll see the exact total before you pay.";
     if (deals === drafts.length)
-        return "No card is held for a Make a Deal offer. You pay each DJ directly, and they confirm it after the night.";
-    return "Confirm & Book offers each hold your card, with a $7 Gelatin service fee added. Make a Deal offers hold nothing: you pay those DJs directly.";
+        return "Each Make a Deal offer holds Gelatin's $7 service fee on your card, charged only if the DJ accepts. You pay each DJ their fee directly, and they confirm it after the night.";
+    return "Confirm & Book offers each hold your card for the fee plus a $7 Gelatin service fee. Make a Deal offers hold only Gelatin's $7: you pay those DJs their fee directly.";
 }
 /** Turn each sent draft into the booking Gelatin created for it, keeping its place in the list. */
 export function applyEngagements(items, engagements) {
@@ -129,8 +129,8 @@ export function applyEngagements(items, engagements) {
             feeCents: feeToCents(item.fee) ?? 0,
             totalCents: sent.total_cents,
             currency: sent.currency,
-            // Make a Deal takes no hold: the DJ has the offer as soon as it's sent.
-            status: (sent.deal ?? item.deal) === "make_a_deal" ? "requested" : "authorization_required",
+            // Every offer waits for its card hold; Make a Deal's is Gelatin's $7 alone.
+            status: "authorization_required",
             deal: sent.deal ?? item.deal,
             offer: { details: item.details, setStart: item.setStart, setEnd: item.setEnd },
         };
@@ -164,16 +164,33 @@ export function unpaidCount(items) {
     return unpaidBookings(items).length;
 }
 /** What paying for every waiting DJ comes to. Each total is Gelatin's; the fee line is total minus offer, never a rate kept here. */
+/** Gelatin's flat service fee: all a Make a Deal hold is for (GEL-802). */
+export const GELATIN_SERVICE_FEE_CENTS = 700;
+/**
+ * What a booking's card hold is for (GEL-802). Confirm & Book holds Gelatin's
+ * total, the DJ's fee within it. Make a Deal holds Gelatin's $7 alone: its total
+ * is the DJ's fee, paid to them directly, never on the card.
+ */
+export function cardCents(booking) {
+    if (booking.deal === "make_a_deal")
+        return { feeCents: 0, totalCents: GELATIN_SERVICE_FEE_CENTS, paidDirectlyCents: booking.totalCents };
+    return { feeCents: booking.feeCents, totalCents: booking.totalCents, paidDirectlyCents: 0 };
+}
 export function payAllSummary(bookings) {
-    const feeCents = bookings.reduce((sum, booking) => sum + booking.feeCents, 0);
-    const totalCents = bookings.reduce((sum, booking) => sum + booking.totalCents, 0);
+    const cards = bookings.map(cardCents);
+    const feeCents = cards.reduce((sum, card) => sum + card.feeCents, 0);
+    const totalCents = cards.reduce((sum, card) => sum + card.totalCents, 0);
     return { count: bookings.length, feeCents, serviceFeeCents: totalCents - feeCents, totalCents, currency: bookings[0]?.currency ?? "usd" };
 }
 /** The lines of the cancel dialog, from Gelatin's figures. A line that would read $0 is left out. */
 export function cancellationBreakdown(preview, djName, totalCents) {
     const money = (cents) => formatMoney(cents, preview.currency);
-    if (preview.deal === "make_a_deal") {
-        return { items: [], total: { label: `You owe ${djName} directly`, value: money(preview.dj_keeps_cents) } };
+    // Make a Deal once its $7 is charged: the $7 isn't refunded, and the DJ's share is owed directly.
+    if (preview.deal === "make_a_deal" && !preview.hold_released) {
+        return {
+            items: preview.gelatin_keeps_cents > 0 ? [{ label: "Gelatin service fee, not refunded", value: money(preview.gelatin_keeps_cents) }] : [],
+            total: { label: `You owe ${djName} directly`, value: money(preview.dj_keeps_cents) },
+        };
     }
     if (preview.hold_released) {
         return { items: [{ label: "Held on your card", value: money(totalCents) }], total: { label: "You're charged", value: money(0) } };
@@ -193,6 +210,8 @@ export function applyCancellation(items, requestId, cancellation) {
 /** What a cancellation did to the money, in one sentence. */
 export function cancellationMoney(booking, cancellation) {
     const money = (cents) => formatMoney(cents, cancellation.currency);
+    if (cancellation.holdReleased)
+        return "The hold on your card was released and you weren't charged.";
     if (booking.deal === "make_a_deal")
         return cancellation.djKeepsCents > 0 ? `You owe ${booking.dj.name} ${money(cancellation.djKeepsCents)} directly.` : "Nothing is owed.";
     if (cancellation.holdReleased)

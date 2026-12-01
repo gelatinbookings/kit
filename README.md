@@ -101,11 +101,19 @@ The lineup step of your event form. Organizers browse the event's city and night
 ```tsx
 import { LineupSection, useLineup } from "@gelatinbookings/kit";
 
-const lineup = useLineup({ api, event, returnUrl: `https://your.app/events/${event.externalEventId}` });
+const lineup = useLineup({
+  api,
+  event,
+  returnUrl: `https://your.app/events/${event.externalEventId}`,
+  initialItems: savedLineup,   // what you saved with this event, or []
+  onItemsChange: saveLineup,   // plain JSON: store it with the event
+});
 <LineupSection lineup={lineup} api={api} event={event} />
 ```
 
 You keep the controller (`useLineup`), so your form decides when offers go out. `event` is your event: its ID, name, start and end with offset, time zone, venue and a catalog city such as `Atlanta, GA`.
+
+**Save the lineup with your event.** The section doesn't fetch an event's lineup back from Gelatin. Store the items `onItemsChange` hands you, and pass them back as `initialItems` when the form opens. The section then reads each DJ's latest status once, so a booking that changed while the page was closed shows as it is now. Without this, the section starts empty on every reload, even with DJs booked.
 
 ![Lineup section with two DJs added](docs/screenshots/lineup-teal.png)
 

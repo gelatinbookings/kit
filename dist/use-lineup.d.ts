@@ -22,8 +22,11 @@ export type CheckoutStage = {
 export type CheckoutState = CheckoutStage & {
     requestId: string;
     djName: string;
+    /** The DJ's fee on the card: none on Make a Deal (GEL-802). */
     feeCents: number;
     totalCents: number;
+    /** Make a Deal: the DJ's fee, paid to them directly, never on the card. */
+    paidDirectlyCents: number;
     currency: string;
     /** "1 of 2" when several offers went out together. */
     step: string | null;
@@ -44,6 +47,7 @@ export type PayAllState = PayAllStage & {
         requestId: string;
         name: string;
         feeCents: number;
+        paidDirectlyCents: number;
     }[];
     feeCents: number;
     serviceFeeCents: number;

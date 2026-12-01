@@ -50,6 +50,18 @@ export interface PayAllSummary {
     currency: string;
 }
 /** What paying for every waiting DJ comes to. Each total is Gelatin's; the fee line is total minus offer, never a rate kept here. */
+/** Gelatin's flat service fee: all a Make a Deal hold is for (GEL-802). */
+export declare const GELATIN_SERVICE_FEE_CENTS = 700;
+/**
+ * What a booking's card hold is for (GEL-802). Confirm & Book holds Gelatin's
+ * total, the DJ's fee within it. Make a Deal holds Gelatin's $7 alone: its total
+ * is the DJ's fee, paid to them directly, never on the card.
+ */
+export declare function cardCents(booking: Pick<LineupBooking, "deal" | "feeCents" | "totalCents">): {
+    feeCents: number;
+    totalCents: number;
+    paidDirectlyCents: number;
+};
 export declare function payAllSummary(bookings: readonly LineupBooking[]): PayAllSummary;
 export interface CancellationBreakdown {
     items: {

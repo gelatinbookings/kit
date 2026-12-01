@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LineupApiError } from "./api.js";
 import { formatMoney } from "./format.js";
-import { applyCancellation, applyEngagements, applyEventBookings, bookingsOf, cancellationMoney, canSend, createDraft, draftsOf, feeToCents, fillCancelledSlot, invitesOf, lineupSummary, needsPolling, newInvite, payAllSummary, setWindowIso, unpaidBookings, unpaidCount, } from "./lineup-state.js";
+import { applyCancellation, applyEngagements, applyEventBookings, bookingsOf, cancellationMoney, cardCents, canSend, createDraft, draftsOf, feeToCents, fillCancelledSlot, invitesOf, lineupSummary, needsPolling, newInvite, payAllSummary, setWindowIso, unpaidBookings, unpaidCount, } from "./lineup-state.js";
 import { composeOfferNote, nightDetails } from "./offer-details.js";
 import { isLost } from "./status.js";
 const POLL_EVERY_MS = 5000;
@@ -62,6 +62,10 @@ export function useLineup({ api, event, returnUrl, initialItems = [], makeADeal 
             reading.current = false;
         }
     }, [api, eventId]);
+    // Saved bookings may have moved on while the form was closed: read them once on open.
+    useEffect(() => {
+        void refresh();
+    }, [refresh]);
     const confirming = checkout?.stage === "confirming" || payAll?.stage === "confirming";
     const shouldPoll = needsPolling(items) || confirming;
     useEffect(() => {
@@ -231,11 +235,6 @@ export function useLineup({ api, event, returnUrl, initialItems = [], makeADeal 
             attempt.current = null;
             setItems((current) => applyEngagements(current, result.engagements));
             batchSize.current = unpaidCount(itemsRef.current) + result.engagements.length;
-            const deals = result.engagements.filter((engagement) => engagement.deal === "make_a_deal");
-            if (deals.length > 0) {
-                const names = deals.map((engagement) => drafts.find((draft) => draft.externalRequestId === engagement.external_request_id)?.dj.name ?? "The DJ");
-                notifyRef.current?.(deals.length > 1 ? "Offers sent" : "Offer sent", `${names.join(" and ")} ${deals.length > 1 ? "have" : "has"} your offer. No card was held.`);
-            }
         }
         catch (error) {
             if (error instanceof LineupApiError && error.code === "dj_unavailable") {
@@ -259,11 +258,13 @@ export function useLineup({ api, event, returnUrl, initialItems = [], makeADeal 
     // ─── Card hold ─────────────────────────────────────────────────────────────
     const startCheckout = useCallback(async (booking) => {
         const unpaid = unpaidCount(itemsRef.current);
+        const card = cardCents(booking);
         const base = {
             requestId: booking.requestId,
             djName: booking.dj.name,
-            feeCents: booking.feeCents,
-            totalCents: booking.totalCents,
+            feeCents: card.feeCents,
+            totalCents: card.totalCents,
+            paidDirectlyCents: card.paidDirectlyCents,
             currency: booking.currency,
             step: batchSize.current > 1 ? `${Math.max(1, batchSize.current - unpaid + 1)} of ${batchSize.current}` : null,
         };
@@ -306,7 +307,7 @@ export function useLineup({ api, event, returnUrl, initialItems = [], makeADeal 
             return;
         const { feeCents, serviceFeeCents, totalCents, currency } = payAllSummary(waiting);
         const base = {
-            djs: waiting.map((booking) => ({ requestId: booking.requestId, name: booking.dj.name, feeCents: booking.feeCents })),
+            djs: waiting.map((booking) => ({ requestId: booking.requestId, name: booking.dj.name, feeCents: cardCents(booking).feeCents, paidDirectlyCents: cardCents(booking).paidDirectlyCents })),
             feeCents,
             serviceFeeCents,
             totalCents,

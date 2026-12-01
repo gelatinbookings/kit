@@ -24,13 +24,13 @@ export declare const DEAL_OPTIONS: {
     value: PartnerDeal;
     label: string;
 }[];
-/** The pill for a status. Make a Deal has no card, so its waiting label says so. */
+/** The pill for a status. Make a Deal holds only Gelatin's $7, so its waiting label says so. */
 export declare function statusUi(status: PartnerBookingStatus, deal?: PartnerDeal): StatusUi;
 /** The sentence under a booking row. `total` is Gelatin's figure, already formatted. */
 export declare function statusLine(status: PartnerBookingStatus, djName: string, total: string, deal?: PartnerDeal): string;
 export declare const LOST_STATUSES: readonly PartnerBookingStatus[];
 export declare function isLost(status: PartnerBookingStatus): boolean;
-/** The row offers cancel and replace once the card is held or the DJ is confirmed. A Make a Deal offer holds no card, so it waits for confirmed. */
-export declare function canCancel(status: PartnerBookingStatus, deal?: PartnerDeal): boolean;
+/** The row offers cancel and replace once the card is held or the DJ is confirmed; Make a Deal holds Gelatin's $7 too (GEL-802). */
+export declare function canCancel(status: PartnerBookingStatus, _deal?: PartnerDeal): boolean;
 /** A DJ still has to answer, so the status can change without the organizer doing anything. */
 export declare function isWaitingOnDj(status: PartnerBookingStatus): boolean;

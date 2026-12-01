@@ -60,7 +60,7 @@ function FrameMessage({ label }) {
 export function CheckoutDialog({ checkout, eventLine, onClose, onComplete, onRetry, onContinueInGelatin, onSeeOthers, renderFrame }) {
     if (!checkout)
         return null;
-    const { djName, feeCents, totalCents, currency, step } = checkout;
+    const { djName, feeCents, totalCents, paidDirectlyCents, currency, step } = checkout;
     const total = formatMoney(totalCents, currency);
     const serviceFee = totalCents - feeCents;
     let body;
@@ -87,7 +87,7 @@ export function CheckoutDialog({ checkout, eventLine, onClose, onComplete, onRet
     return (_jsx(Dialog, { open: true, width: "form", onOpenChange: (open) => {
             if (!open)
                 onClose();
-        }, title: step ? `Hold your card for ${djName} (${step})` : `Hold your card for ${djName}`, description: eventLine, children: _jsxs("div", { className: "gk:flex gk:flex-col gk:gap-4", children: [_jsxs("div", { className: "gk:flex gk:flex-col gk:gap-2", children: [_jsx(LineItem, { label: `${djName}'s fee`, value: formatMoney(feeCents, currency) }), _jsx(LineItem, { label: "Gelatin service fee", value: formatMoney(serviceFee, currency) }), _jsx(Divider, {}), _jsx(LineItem, { label: "Total if accepted", value: total, total: true })] }), body, _jsxs(Notice, { children: ["Your card is held, not charged. You're charged only if ", djName, " accepts. If they pass or don't answer, the hold is released."] })] }) }));
+        }, title: step ? `Hold your card for ${djName} (${step})` : `Hold your card for ${djName}`, description: eventLine, children: _jsxs("div", { className: "gk:flex gk:flex-col gk:gap-4", children: [_jsxs("div", { className: "gk:flex gk:flex-col gk:gap-2", children: [feeCents > 0 && _jsx(LineItem, { label: `${djName}'s fee`, value: formatMoney(feeCents, currency) }), _jsx(LineItem, { label: "Gelatin service fee", value: formatMoney(serviceFee, currency) }), _jsx(Divider, {}), _jsx(LineItem, { label: "Total if accepted", value: total, total: true }), paidDirectlyCents > 0 && _jsx(LineItem, { label: `${djName}'s fee, paid to them directly`, value: formatMoney(paidDirectlyCents, currency) })] }), body, _jsxs(Notice, { children: ["Your card is held, not charged. You're charged only if ", djName, " accepts. If they pass or don't answer, the hold is released."] })] }) }));
 }
 /**
  * Every DJ waiting on a card, in one checkout. Stripe saves the card and Gelatin
@@ -116,5 +116,5 @@ export function PayAllDialog({ payAll, eventLine, onClose, onComplete, onRetry, 
     return (_jsx(Dialog, { open: true, width: "form", onOpenChange: (open) => {
             if (!open)
                 onClose();
-        }, title: `Hold your card for ${djs.length} DJs`, description: eventLine, children: _jsxs("div", { className: "gk:flex gk:flex-col gk:gap-4", children: [_jsxs("div", { className: "gk:flex gk:flex-col gk:gap-2", children: [djs.map((dj) => _jsx(LineItem, { label: `${dj.name}'s fee`, value: formatMoney(dj.feeCents, currency) }, dj.requestId)), _jsx(LineItem, { label: "Gelatin service fee", value: formatMoney(serviceFeeCents, currency) }), _jsx(Divider, {}), _jsx(LineItem, { label: "Total if all accept", value: total, total: true })] }), body, _jsx(Notice, { children: "Your card is saved and held once for each DJ, not charged. You're charged only for the DJs who accept. If one passes or doesn't answer, that hold is released." })] }) }));
+        }, title: `Hold your card for ${djs.length} DJs`, description: eventLine, children: _jsxs("div", { className: "gk:flex gk:flex-col gk:gap-4", children: [_jsxs("div", { className: "gk:flex gk:flex-col gk:gap-2", children: [djs.filter((dj) => dj.feeCents > 0).map((dj) => _jsx(LineItem, { label: `${dj.name}'s fee`, value: formatMoney(dj.feeCents, currency) }, dj.requestId)), _jsx(LineItem, { label: "Gelatin service fee", value: formatMoney(serviceFeeCents, currency) }), _jsx(Divider, {}), _jsx(LineItem, { label: "Total if all accept", value: total, total: true }), djs.filter((dj) => dj.paidDirectlyCents > 0).map((dj) => (_jsx(LineItem, { label: `${dj.name}'s fee, paid to them directly`, value: formatMoney(dj.paidDirectlyCents, currency) }, `${dj.requestId}-direct`)))] }), body, _jsx(Notice, { children: "Your card is saved and held once for each DJ, not charged. You're charged only for the DJs who accept. If one passes or doesn't answer, that hold is released." })] }) }));
 }

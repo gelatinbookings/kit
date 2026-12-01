@@ -162,8 +162,9 @@ export interface Money {
 }
 /**
  * How the organizer pays. `confirm_and_book`: a card hold, charged when the DJ
- * accepts. `make_a_deal`: no hold and no charge; the organizer pays the DJ
- * directly, and while they owe a DJ they can't add talent. Make a
+ * accepts. `make_a_deal`: the card holds Gelatin's $7 service fee alone, charged
+ * if the DJ accepts; the organizer pays the DJ's fee directly, and while they owe
+ * a DJ they can't add talent. Make a
  * Deal is switched on per partner by Gelatin.
  */
 export type PartnerDeal = "confirm_and_book" | "make_a_deal";
