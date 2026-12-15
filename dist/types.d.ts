@@ -376,7 +376,7 @@ export interface LineupBooking {
     /** A cancelled booking whose slot now has someone else, so nothing of it is shown. */
     slotFilled?: boolean;
 }
-/** A DJ the organizer knows who isn't on Gelatin yet. Your backend sends them a link to join. */
+/** A DJ the organizer knows who isn't on Gelatin yet. Gelatin emails them the invitation; your backend sends none. */
 export interface TalentInviteInput {
     event: LineupEvent;
     name: string;
@@ -384,9 +384,33 @@ export interface TalentInviteInput {
     /** What the night is and what the organizer would like them to play. */
     note?: string;
 }
-export interface TalentInviteResult {
-    /** `already_invited`: this email was invited before; nothing was sent again. */
+/**
+ * `already_invited`: this email was invited to this event before; nothing was sent again.
+ * `already_on_gelatin`: the DJ can already be booked, so nothing was sent.
+ * `dj` is their card when your backend could read it; offer them the night with it.
+ */
+export type TalentInviteResult = {
     status: "sent" | "already_invited";
+} | {
+    status: "already_on_gelatin";
+    djId: string;
+    dj?: PublicDj;
+};
+/**
+ * `invited`: emailed, not on Gelatin yet. `joined`: on Gelatin, not bookable
+ * yet (payouts, usually). `bookable`: you can offer them the night.
+ * `expired`: the event started before they joined.
+ */
+export type TalentInviteStatus = "invited" | "joined" | "bookable" | "expired";
+/** One invite as Gelatin has it. `dj` comes with `bookable`. */
+export interface EventTalentInvite {
+    id: string;
+    name: string;
+    email: string;
+    /** ISO 8601. */
+    sentAt: string;
+    status: TalentInviteStatus;
+    dj?: PublicDj;
 }
 /** An invitation on the lineup. No booking exists until the DJ joins and the organizer offers. */
 export interface LineupInvite {
@@ -396,5 +420,9 @@ export interface LineupInvite {
     email: string;
     /** ISO 8601. */
     sentAt: string;
+    /** Where the invite stands, once read from Gelatin. Missing on one just sent. */
+    status?: TalentInviteStatus;
+    /** At `bookable`: the DJ's card, ready to add to the lineup. */
+    dj?: PublicDj;
 }
 export type LineupItem = LineupDraft | LineupBooking | LineupInvite;

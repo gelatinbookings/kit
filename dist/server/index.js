@@ -90,6 +90,24 @@ function addDays(date, days) {
     d.setUTCDate(d.getUTCDate() + days);
     return d.toISOString().slice(0, 10);
 }
+/**
+ * A lineup card from a DJ's full profile. `available` is not checked here:
+ * sending the offer checks the night, and refuses with `dj_unavailable`.
+ */
+export function cardFromDetail(detail) {
+    return {
+        id: detail.id,
+        name: detail.name ?? "",
+        city: detail.city ?? "",
+        tier: detail.tier ?? "verified",
+        profile_url: detail.profile_page_url ?? detail.profile_url ?? "",
+        image_url: detail.image_url ?? null,
+        draw: detail.draw ?? null,
+        genres: detail.genres ?? [],
+        published_rate_cents: detail.published_rate_cents ?? null,
+        available: true,
+    };
+}
 /** The profile sheet's shape from Gelatin's: listen links as sets, anonymous reviews, gigs as upcoming events. */
 export function profileFromDetail(detail, days) {
     return {
@@ -140,6 +158,16 @@ export function createKitRoutes(options) {
             return signIn();
         return (await options.canAccessEvent(organizer, eventId)) ? organizer : notFound();
     }
+    /** A bookable DJ's card, or nothing: the invite still shows without it. */
+    async function cardOf(djId, signal) {
+        try {
+            const read = await client.getDj(djId, { signal });
+            return read.modified && read.data.name ? cardFromDetail(read.data) : undefined;
+        }
+        catch {
+            return undefined;
+        }
+    }
     async function guarded(run) {
         try {
             return await run();
@@ -187,6 +215,22 @@ export function createKitRoutes(options) {
             }
             const read = await client.getEventLineup(id, { signal, includePending });
             return read.modified ? json(200, read.data) : notFound();
+        }
+        if (head === "events" && id && sub === "invites" && parts.length === 3) {
+            const read = client.getEventTalentInvites?.bind(client);
+            if (!read)
+                return notFound();
+            const who = await owner(request, id);
+            if (who instanceof Response)
+                return who;
+            const result = await read(id, { signal });
+            const invites = result.modified ? result.data.invites : [];
+            return json(200, {
+                invites: await Promise.all(invites.map(async (invite) => {
+                    const dj = invite.status === "bookable" && invite.dj_id ? await cardOf(invite.dj_id, signal) : undefined;
+                    return { id: invite.invite_id, name: invite.name, email: invite.email, sentAt: invite.sent_at, status: invite.status, ...(dj ? { dj } : {}) };
+                })),
+            });
         }
         if (head === "events" && id && sub === "bookings" && parts.length === 3) {
             const who = await owner(request, id);
@@ -283,13 +327,27 @@ export function createKitRoutes(options) {
         if (head === "invites" && parts.length === 1) {
             if (!options.inviteTalent)
                 return notFound();
-            const organizer = await options.organizer(request);
-            if (!organizer)
-                return signIn();
             const input = await body(request);
-            if (!input)
-                return refuse(400, "invalid_request", "That invite couldn't be read.");
-            return json(200, await options.inviteTalent(input, organizer));
+            const event = input?.event;
+            const note = input?.note;
+            if (!input || !isObject(event) || !text(event.externalEventId, 200) || !text(input.name, 200) || !text(input.email, 254) || !(note === undefined || note === "" || text(note, 500))) {
+                const organizer = await options.organizer(request);
+                return organizer ? refuse(400, "invalid_request", "That invite couldn't be read.") : signIn();
+            }
+            const who = await owner(request, event.externalEventId);
+            if (who instanceof Response)
+                return who;
+            const result = await options.inviteTalent({ event: { ...event, externalEventId: event.externalEventId }, name: input.name, email: input.email, ...(note ? { note } : {}) }, who);
+            // The SDK's answer as it is: only the status goes to the browser, and the DJ's id when they're already bookable.
+            const answer = isObject(result) ? result : {};
+            if (answer.status === "already_on_gelatin") {
+                const djId = text(answer.dj_id, 100) ? answer.dj_id : text(answer.djId, 100) ? answer.djId : null;
+                if (!djId)
+                    return refuse(503, "temporarily_unavailable", "Talent is unavailable right now. Try again in a minute.");
+                const dj = await cardOf(djId, signal);
+                return json(200, { status: "already_on_gelatin", djId, ...(dj ? { dj } : {}) });
+            }
+            return json(200, { status: answer.status === "already_invited" ? "already_invited" : "sent" });
         }
         return notFound();
     });

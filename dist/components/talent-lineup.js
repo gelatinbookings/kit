@@ -50,7 +50,7 @@ export function LineupSection({ lineup, api, event, block = null, defaultOpen = 
     }
     const eventLine = [event.name, dateLabel, event.venueName].filter(Boolean).join(" · ");
     const paying = lineup.checkout ? lineup.bookings.find((item) => item.requestId === lineup.checkout?.requestId) : undefined;
-    return (_jsxs(_Fragment, { children: [_jsx(LineupSectionView, { lineup: lineup, dateLabel: dateLabel, cityName: cityName, block: block, open: open, onToggle: () => setOpen((current) => !current), onBrowse: () => setBrowsing(true), onGoToDate: onGoToDate, onGoToLocation: onGoToLocation, onRetry: onRetry, onSearchAnotherDate: onGoToDate, onSettle: onSettle, onInvite: openInvite ? () => openInvite() : undefined, onReplace: (booking) => {
+    return (_jsxs(_Fragment, { children: [_jsx(LineupSectionView, { lineup: lineup, dateLabel: dateLabel, cityName: cityName, eventName: event.name, block: block, open: open, onToggle: () => setOpen((current) => !current), onBrowse: () => setBrowsing(true), onGoToDate: onGoToDate, onGoToLocation: onGoToLocation, onRetry: onRetry, onSearchAnotherDate: onGoToDate, onSettle: onSettle, onInvite: openInvite ? () => openInvite() : undefined, onReplace: (booking) => {
                     setReplacing(booking);
                     setBrowsing(true);
                 } }), _jsx(BrowseTalentSheet, { open: browsing, onOpenChange: (next) => {
@@ -66,7 +66,10 @@ export function LineupSection({ lineup, api, event, block = null, defaultOpen = 
                     : undefined }), openInvite ? (_jsx(InviteTalentDialog, { open: inviting !== null, eventName: event.name, defaultName: inviting?.name ?? "", onOpenChange: (next) => {
                     if (!next)
                         setInviting(null);
-                }, onSend: lineup.invite }, inviting?.name ?? "")) : null, _jsx(CheckoutDialog, { checkout: lineup.checkout, eventLine: eventLine, onClose: lineup.closeCheckout, onComplete: lineup.completeCheckout, onRetry: () => {
+                }, onSend: lineup.invite, onOffer: (dj) => {
+                    lineup.offerInvited(dj);
+                    setInviting(null);
+                } }, inviting?.name ?? "")) : null, _jsx(CheckoutDialog, { checkout: lineup.checkout, eventLine: eventLine, onClose: lineup.closeCheckout, onComplete: lineup.completeCheckout, onRetry: () => {
                     if (paying)
                         void lineup.startCheckout(paying);
                 }, onContinueInGelatin: () => {

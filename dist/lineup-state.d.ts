@@ -1,4 +1,4 @@
-import type { BookingCancellation, BookingRequestEngagement, CancellationPreview, EventBookings, LineupBooking, LineupDraft, LineupEvent, LineupInvite, LineupItem, OfferDetails, PartnerDeal, PublicDj } from "./types.js";
+import type { EventTalentInvite, BookingCancellation, BookingRequestEngagement, CancellationPreview, EventBookings, LineupBooking, LineupDraft, LineupEvent, LineupInvite, LineupItem, OfferDetails, PartnerDeal, PublicDj } from "./types.js";
 export declare function createDraft(dj: PublicDj, feeCents?: number | null, deal?: PartnerDeal, details?: Partial<OfferDetails>): LineupDraft;
 /** Whole dollars as typed, in cents. Null when it can't be sent. */
 export declare function feeToCents(fee: string): number | null;
@@ -86,6 +86,14 @@ export declare function fillCancelledSlot(items: readonly LineupItem[], requestI
 export declare function replacementDraft(booking: LineupBooking, dj: PublicDj): LineupDraft;
 /** What the collapsed section says: the count and whatever is still outstanding. */
 export declare function lineupSummary(items: readonly LineupItem[]): string;
+/**
+ * The lineup with each invite as Gelatin has it. An invite Gelatin knows takes
+ * its id, standing and (when bookable) the DJ's card; one sent from another
+ * device is added; one Gelatin hasn't answered about stays as it is. Once the
+ * invited DJ is on the lineup, as a draft or a live request, the invite's job
+ * is done and it goes. Returns `items` itself when nothing changed.
+ */
+export declare function mergeInvites(items: readonly LineupItem[], invites: readonly EventTalentInvite[]): LineupItem[];
 export declare function newInvite(name: string, email: string): LineupInvite;
 export type DateChangeKind = 
 /** Nothing is out, so the date can just change. */

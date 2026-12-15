@@ -66,6 +66,7 @@ export function createHttpLineupApi(baseUrl = "/api/talent") {
         getEventLineup: (externalEventId, options) => request(`/events/${encodeURIComponent(externalEventId)}/lineup${search({ include: options?.includePending ? "pending" : undefined })}`),
         getOrganizerStanding: (communityRef, signal) => request(`/organizers/${encodeURIComponent(communityRef)}/standing`, { signal }),
         inviteTalent: (input) => post("/invites", input),
+        listInvites: (externalEventId, signal) => request(`/events/${encodeURIComponent(externalEventId)}/invites`, { signal }),
     };
 }
 /**

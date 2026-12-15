@@ -54,9 +54,23 @@ export function AlternatesList({ alternates, excludeDjIds, onOffer, searchAnothe
     }
     return (_jsxs("div", { className: "gk:flex gk:flex-col gk:gap-2", children: [_jsx(Eyebrow, { children: "Other DJs open that night" }), open.map((dj) => (_jsxs("div", { className: "gk:flex gk:items-center gk:gap-3", children: [_jsx(Avatar, { name: dj.name, imageUrl: dj.image_url, size: "sm" }), _jsxs("div", { className: "gk:min-w-0 gk:flex-1", children: [_jsx("p", { className: "gk:truncate gk:text-sm gk:font-medium", children: dj.name }), _jsx("p", { className: "gk:truncate gk:text-xs gk:text-muted-foreground", children: drawLabel(dj.draw) })] }), _jsx("span", { className: cn("gk:shrink-0 gk:tabular-nums", dj.published_rate_cents === null ? "gk:text-xs gk:text-muted-foreground" : "gk:text-sm gk:font-semibold"), children: rateLabel(dj) }), _jsx(Button, { variant: "outline", size: "sm", onClick: () => onOffer?.(dj), children: "Offer" })] }, dj.id)))] }));
 }
-/** A DJ the organizer invited who isn't on Gelatin yet. Not a booking: nothing is sent or charged until they join and get an offer. */
-export function InviteRow({ invite, onRemove }) {
-    return (_jsxs(Card, { nested: true, padding: "row", className: "gk:flex gk:flex-wrap gk:items-center gk:gap-3", children: [_jsx(Avatar, { name: invite.name, muted: true }), _jsxs("div", { className: "gk:min-w-0 gk:flex-[1_1_160px]", children: [_jsx("p", { className: "gk:truncate gk:text-base gk:font-semibold", children: invite.name }), _jsx("p", { className: "gk:truncate gk:text-xs gk:text-muted-foreground", children: "We'll tell you when they join. Then you can send them an offer." })] }), _jsx(Pill, { children: "Invited" }), onRemove ? (_jsx(Button, { variant: "ghost", size: "icon", "aria-label": `Remove ${invite.name}'s invitation`, onClick: onRemove, children: _jsx(X, { className: "gk:size-4", "aria-hidden": "true" }) })) : null] }));
+const INVITE_COPY = {
+    invited: { pill: "Invited", line: "We'll email you when they can be booked. Then you can send them an offer." },
+    joined: { pill: "Joined", line: "They've joined Gelatin and are setting up payouts. We'll email you when they can be booked." },
+    bookable: { pill: "On Gelatin", line: "They've joined Gelatin. You can offer them the night now." },
+    expired: { pill: "Expired", line: "The event started before they joined." },
+};
+/**
+ * A DJ the organizer invited who isn't on Gelatin yet. Not a booking: nothing
+ * is sent or charged until they join and get an offer. Once they can be
+ * booked, `onOffer` puts them on the lineup. `onRemove` only takes the row off
+ * this list; leave it out for an invite Gelatin holds, which stays until the
+ * event starts.
+ */
+export function InviteRow({ invite, eventName, onOffer, onRemove }) {
+    const copy = INVITE_COPY[invite.status ?? "invited"];
+    const bookable = invite.status === "bookable";
+    return (_jsxs(Card, { nested: true, padding: "row", className: "gk:flex gk:flex-wrap gk:items-center gk:gap-3", children: [_jsx(Avatar, { name: invite.name, muted: true }), _jsxs("div", { className: "gk:min-w-0 gk:flex-[1_1_160px]", children: [_jsx("p", { className: "gk:truncate gk:text-base gk:font-semibold", children: invite.name }), _jsx("p", { className: "gk:text-xs gk:text-muted-foreground", children: copy.line })] }), _jsx(Pill, { tone: bookable ? "brand" : undefined, children: copy.pill }), bookable && onOffer ? (_jsxs(Button, { size: "sm", onClick: onOffer, children: ["Offer ", invite.name, " ", eventName ?? "the night"] })) : null, onRemove ? (_jsx(Button, { variant: "ghost", size: "icon", "aria-label": `Remove ${invite.name}'s invitation`, onClick: onRemove, children: _jsx(X, { className: "gk:size-4", "aria-hidden": "true" }) })) : null] }));
 }
 /** The quiet second way in, under Browse or Add more talent: a DJ who isn't on Gelatin yet. */
 export function InviteTalentLink({ onClick, disabled = false, className }) {

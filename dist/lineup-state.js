@@ -259,6 +259,46 @@ export function lineupSummary(items) {
     add(invitesOf(items).length, "invited");
     return parts.length > 0 ? parts.join(" · ") : "No one on the lineup yet";
 }
+/**
+ * The lineup with each invite as Gelatin has it. An invite Gelatin knows takes
+ * its id, standing and (when bookable) the DJ's card; one sent from another
+ * device is added; one Gelatin hasn't answered about stays as it is. Once the
+ * invited DJ is on the lineup, as a draft or a live request, the invite's job
+ * is done and it goes. Returns `items` itself when nothing changed.
+ */
+export function mergeInvites(items, invites) {
+    const onLineup = new Set(items.flatMap((item) => (item.kind === "invite" || (item.kind === "booking" && isLost(item.status)) ? [] : [item.dj.id])));
+    const byEmail = new Map(invites.map((invite) => [invite.email.trim().toLowerCase(), invite]));
+    const row = (invite) => invite.dj && onLineup.has(invite.dj.id)
+        ? null
+        : { kind: "invite", id: invite.id, name: invite.name, email: invite.email, sentAt: invite.sentAt, status: invite.status, ...(invite.dj ? { dj: invite.dj } : {}) };
+    const seen = new Set();
+    const next = [];
+    for (const item of items) {
+        if (item.kind !== "invite") {
+            next.push(item);
+            continue;
+        }
+        const email = item.email.trim().toLowerCase();
+        const known = byEmail.get(email);
+        if (!known) {
+            next.push(item);
+            continue;
+        }
+        seen.add(email);
+        const merged = row(known);
+        if (merged)
+            next.push(merged);
+    }
+    for (const [email, invite] of byEmail) {
+        if (seen.has(email))
+            continue;
+        const added = row(invite);
+        if (added)
+            next.push(added);
+    }
+    return next.length === items.length && next.every((item, index) => JSON.stringify(item) === JSON.stringify(items[index])) ? items : next;
+}
 export function newInvite(name, email) {
     return { kind: "invite", id: newId(), name: name.trim(), email: email.trim(), sentAt: new Date().toISOString() };
 }

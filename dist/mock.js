@@ -119,7 +119,8 @@ export function createMockApi(options = {}) {
     let revision = 1;
     let takenDjId = options.takenDjId;
     let owes = options.owes ?? false;
-    const invited = new Set();
+    const invites = [...(options.invites ?? [])];
+    const onGelatin = new Map(Object.entries(options.onGelatin ?? {}).map(([email, djId]) => [email.toLowerCase(), djId]));
     const setStatus = (requestId, status, amountCents) => {
         const request = requests.get(requestId);
         if (!request)
@@ -347,10 +348,17 @@ export function createMockApi(options = {}) {
         async inviteTalent(input) {
             await wait(500);
             const key = input.email.trim().toLowerCase();
-            if (invited.has(key))
+            const known = SAMPLE_DJS.find((dj) => dj.id === onGelatin.get(key));
+            if (known)
+                return { status: "already_on_gelatin", djId: known.id, dj: known };
+            if (invites.some((invite) => invite.email.toLowerCase() === key))
                 return { status: "already_invited" };
-            invited.add(key);
+            invites.push({ id: `inv_${invites.length + 1}`, name: input.name.trim(), email: key, sentAt: new Date().toISOString(), status: "invited" });
             return { status: "sent" };
+        },
+        async listInvites() {
+            await wait();
+            return { invites: invites.map((invite) => ({ ...invite })) };
         },
         async getOrganizerStanding(communityRef) {
             await wait();

@@ -57,9 +57,17 @@ export declare function AlternatesList({ alternates, excludeDjIds, onOffer, sear
     onOffer?: (dj: PublicDj) => void;
     searchAnotherDate?: () => void;
 }): import("react").JSX.Element;
-/** A DJ the organizer invited who isn't on Gelatin yet. Not a booking: nothing is sent or charged until they join and get an offer. */
-export declare function InviteRow({ invite, onRemove }: {
+/**
+ * A DJ the organizer invited who isn't on Gelatin yet. Not a booking: nothing
+ * is sent or charged until they join and get an offer. Once they can be
+ * booked, `onOffer` puts them on the lineup. `onRemove` only takes the row off
+ * this list; leave it out for an invite Gelatin holds, which stays until the
+ * event starts.
+ */
+export declare function InviteRow({ invite, eventName, onOffer, onRemove }: {
     invite: LineupInvite;
+    eventName?: string;
+    onOffer?: () => void;
     onRemove?: () => void;
 }): import("react").JSX.Element;
 /** The quiet second way in, under Browse or Add more talent: a DJ who isn't on Gelatin yet. */

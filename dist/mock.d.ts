@@ -1,8 +1,12 @@
 import { type LineupApi } from "./index.js";
-import type { PublicDj } from "./index.js";
+import type { EventTalentInvite, PublicDj } from "./index.js";
 export declare const SAMPLE_DJS: PublicDj[];
 export type DjAnswer = "accept" | "new_price" | "pass" | "no_answer";
 export interface MockOptions {
+    /** Invites the event already has, to show where each stands. Ones sent in the session are added as `invited`. */
+    invites?: EventTalentInvite[];
+    /** Email addresses of sample DJs, by DJ id: inviting one answers `already_on_gelatin`. */
+    onGelatin?: Record<string, string>;
     /** Every catalog read fails, to show the unavailable state. */
     catalogDown?: boolean;
     /** The next send is refused for this DJ, to show the taken notice. */

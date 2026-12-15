@@ -102,6 +102,17 @@ export interface KitGelatinClient {
     getOrganizerStanding(communityRef: string, options?: ReadOptions & {
         externalUserId?: string;
     }): Promise<unknown>;
+    /** The invites read. A client without it (an SDK before `getEventTalentInvites`) answers the invites route 404. */
+    getEventTalentInvites?(eventId: string, options?: ReadOptions): Promise<Conditional<{
+        invites: Array<{
+            invite_id: string;
+            name: string;
+            email: string;
+            sent_at: string;
+            status: string;
+            dj_id: string | null;
+        }>;
+    }>>;
 }
 export type KitRoutesOptions = {
     client: KitGelatinClient;
@@ -115,15 +126,38 @@ export type KitRoutesOptions = {
     authorizationPlacement?: "partner_event_flow" | "gelatin_portal_handoff";
     /** Make a Deal only: whether this organizer runs the group with this `community_ref`. Leave out and the standing route answers 404. */
     canAccessGroup?: (organizer: KitOrganizer, communityRef: string) => Promise<boolean>;
-    /** Invite a DJ who isn't on Gelatin yet: you send the link. Leave out and the invite route answers 404 (pass `invites={false}` to `LineupSection`). */
-    inviteTalent?: (input: Record<string, unknown>, organizer: KitOrganizer) => Promise<unknown>;
+    /**
+     * Invite a DJ who isn't on Gelatin yet. Build your event's details and call
+     * the SDK's `inviteTalent`; return its answer as it is. Gelatin sends the
+     * email. The kit has already checked the organizer may see the event.
+     * Leave out and the invite route answers 404 (pass `invites={false}` to `LineupSection`).
+     */
+    inviteTalent?: (input: KitTalentInvite, organizer: KitOrganizer) => Promise<unknown>;
     /** For tests: today, for the profile's four-week calendar. */
     now?: () => Date;
 };
 type Handler = (request: Request) => Promise<Response>;
+/** What the lineup's invite dialog sends. `event` is the browser's copy: read your own event by `externalEventId` instead of trusting it. */
+export interface KitTalentInvite {
+    event: Record<string, unknown> & {
+        externalEventId: string;
+    };
+    name: string;
+    email: string;
+    note?: string;
+}
 /** The partner API's public profile of one DJ (`getDj`), the parts the kit shows. */
 export type KitDjDetail = {
     id: string;
+    name?: string;
+    city?: string;
+    tier?: string;
+    image_url?: string | null;
+    draw?: unknown;
+    genres?: string[];
+    published_rate_cents?: number | null;
+    profile_page_url?: string;
+    profile_url?: string;
     rating: {
         average: number;
         count: number;
@@ -150,6 +184,22 @@ export type KitDjDetail = {
         time_zone: string;
         ticket_url: string | null;
     }>;
+};
+/**
+ * A lineup card from a DJ's full profile. `available` is not checked here:
+ * sending the offer checks the night, and refuses with `dj_unavailable`.
+ */
+export declare function cardFromDetail(detail: KitDjDetail): {
+    id: string;
+    name: string;
+    city: string;
+    tier: string;
+    profile_url: string;
+    image_url: string | null;
+    draw: {} | null;
+    genres: string[];
+    published_rate_cents: number | null;
+    available: boolean;
 };
 /** The profile sheet's shape from Gelatin's: listen links as sets, anonymous reviews, gigs as upcoming events. */
 export declare function profileFromDetail(detail: KitDjDetail, days: Array<{

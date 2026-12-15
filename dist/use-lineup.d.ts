@@ -126,8 +126,15 @@ export declare function useLineup({ api, event, returnUrl, initialItems, makeADe
         name: string;
         email: string;
         note?: string;
-    }) => Promise<import("./types.js").TalentInviteResult>;
+    }) => Promise<{
+        status: "sent" | "already_invited";
+    } | {
+        status: "already_on_gelatin";
+        djId: string;
+        dj?: PublicDj;
+    }>;
     removeInvite: (id: string) => void;
+    offerInvited: (dj: PublicDj) => void;
     sendOffers: () => Promise<void>;
     startCheckout: (booking: LineupBooking) => Promise<void>;
     completeCheckout: () => void;

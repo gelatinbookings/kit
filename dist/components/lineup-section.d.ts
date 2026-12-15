@@ -36,10 +36,12 @@ export declare function LineupEmpty({ dateLabel, cityName, onBrowse, onInvite, d
     disabled?: boolean;
 }): import("react").JSX.Element;
 /** The Lineup section's view. `LineupSectionView` wires it to the API; use this to drive it yourself. */
-export declare function LineupSectionView({ lineup, dateLabel, cityName, block, open, onToggle, onBrowse, onGoToDate, onGoToLocation, onRetry, onSearchAnotherDate, onSettle, onInvite, onReplace }: {
+export declare function LineupSectionView({ lineup, dateLabel, cityName, eventName, block, open, onToggle, onBrowse, onGoToDate, onGoToLocation, onRetry, onSearchAnotherDate, onSettle, onInvite, onReplace }: {
     lineup: LineupController;
     dateLabel: string;
     cityName: string;
+    /** Names the night on an invited DJ's Offer button. */
+    eventName?: string;
     block?: LineupBlock;
     open: boolean;
     onToggle: () => void;

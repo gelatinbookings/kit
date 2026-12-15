@@ -1,4 +1,4 @@
-import type { BookingRequestResult, BudgetBand, CancellationPreview, CancellationResult, CityDirectory, CityWaitlistResult, ConditionalRead, DjAlternates, DjCatalogPage, DjCatalogQuery, DjProfile, EventBookings, EventPaymentSessionResult, GenreDirectory, LineupEntry, LineupEvent, OrganizerStanding, PartnerDeal, PaymentSessionResult, PortalLaunchResult, TalentInviteInput, TalentInviteResult } from "./types.js";
+import type { BookingRequestResult, BudgetBand, CancellationPreview, CancellationResult, CityDirectory, CityWaitlistResult, ConditionalRead, DjAlternates, DjCatalogPage, DjCatalogQuery, DjProfile, EventBookings, EventPaymentSessionResult, GenreDirectory, LineupEntry, LineupEvent, OrganizerStanding, PartnerDeal, PaymentSessionResult, PortalLaunchResult, EventTalentInvite, TalentInviteInput, TalentInviteResult } from "./types.js";
 export interface OfferInput {
     externalRequestId: string;
     djId: string;
@@ -75,8 +75,16 @@ export interface LineupApi {
     }>;
     /** Whether the organizer may add talent. Only meaningful when Gelatin has Make a Deal on for you; otherwise 404. */
     getOrganizerStanding(communityRef: string, signal?: AbortSignal): Promise<OrganizerStanding>;
-    /** Invite a DJ who isn't on Gelatin yet. Your backend emails them a link to join; nothing goes to Gelatin until they do. */
+    /**
+     * Invite a DJ who isn't on Gelatin yet. Your backend passes it to Gelatin,
+     * which emails them; nothing is booked. Refused with `invite_limit_reached`,
+     * `event_started` or `conflict`.
+     */
     inviteTalent(input: TalentInviteInput): Promise<TalentInviteResult>;
+    /** The event's invites and where each stands. Optional: without it the lineup shows only the invites sent in this session. */
+    listInvites?(externalEventId: string, signal?: AbortSignal): Promise<{
+        invites: EventTalentInvite[];
+    }>;
 }
 export declare class LineupApiError extends Error {
     /** Gelatin's error code, such as `dj_unavailable` or `portal_required`. */

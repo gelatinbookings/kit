@@ -92,6 +92,36 @@ What the route does for you:
 * **Passes Gelatin's refusals through** with their status and code (`dj_unavailable`, `portal_required`, …), which the components handle by name. Anything else is a plain `503`, with no internals.
 * **Leaves off what you haven't switched on.** Make a Deal's standing answers `404` until you pass `canAccessGroup`; invites answer `404` until you pass `inviteTalent` (or render `LineupSection` with `invites={false}`).
 
+### Inviting a DJ who isn't on Gelatin
+
+The lineup's "Invite a DJ you know" takes a name, an email and a note. Pass `inviteTalent` and send it on with the SDK. You add your event's details, because only your app has them; the kit has already checked the organizer may see the event. Return the SDK's answer as it is.
+
+```ts
+export const { GET, POST } = createKitRoutes({
+  client: gelatin,
+  organizer,
+  canAccessEvent,
+  inviteTalent: async (input, organizer) => {
+    const event = await yourEvent(input.event.externalEventId);
+    return gelatin.inviteTalent(event.id, {
+      organizer,
+      event: { name: event.name, starts_at: event.startsAt, ends_at: event.endsAt, time_zone: event.timeZone, venue_name: event.venueName, city: event.city },
+      talent: { name: input.name, email: input.email },
+      note: input.note,
+    });
+  },
+});
+```
+
+Gelatin emails the DJ, so send no email of your own. What the organizer then sees:
+
+* **Invited, Joined, On Gelatin, Expired** on the DJ's row. The kit reads where each invite stands with the SDK's `getEventTalentInvites` when the lineup opens and when the organizer comes back to the tab. Gelatin emails the organizer once when a DJ they invited can be booked, so nothing polls.
+* **Offer [DJ] [Event]** on a row that reads On Gelatin. One press puts the DJ on the lineup as a draft offer; they are booked like any other DJ from there.
+* **"[DJ] is already on Gelatin"** in the dialog when the address belongs to a DJ you can already book. No invitation goes out, and the same Offer button is there.
+* **Why an invite was refused**: the limit (ten a day, five open for an event), an event that has started, or an address that can't be used.
+
+An invite Gelatin holds stays on the lineup until the event starts; it can't be withdrawn from the kit.
+
 `authorizationPlacement: "gelatin_portal_handoff"` sends organizers to your Gelatin booking page for the card hold instead of taking it on your page. Gelatin's booking page opens from a one-use link your server makes and can't be framed.
 
 ## LineupSection

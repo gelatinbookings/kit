@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LineupApiError } from "./api.js";
 import { formatMoney } from "./format.js";
-import { applyCancellation, applyEngagements, applyEventBookings, bookingsOf, cancellationMoney, cardCents, canSend, createDraft, draftsOf, feeToCents, fillCancelledSlot, invitesOf, lineupSummary, needsPolling, newInvite, payAllSummary, setWindowIso, unpaidBookings, unpaidCount, } from "./lineup-state.js";
+import { applyCancellation, applyEngagements, applyEventBookings, bookingsOf, cancellationMoney, cardCents, canSend, createDraft, draftsOf, feeToCents, fillCancelledSlot, invitesOf, mergeInvites, lineupSummary, needsPolling, newInvite, payAllSummary, setWindowIso, unpaidBookings, unpaidCount, } from "./lineup-state.js";
 import { composeOfferNote, nightDetails } from "./offer-details.js";
 import { isLost } from "./status.js";
 const POLL_EVERY_MS = 5000;
@@ -80,11 +80,29 @@ export function useLineup({ api, event, returnUrl, initialItems = [], makeADeal 
         }, confirming ? Math.min(POLL_EVERY_MS, 3000) : POLL_EVERY_MS);
         return () => window.clearInterval(timer);
     }, [shouldPoll, confirming, refresh]);
+    // ─── Invites: where each one stands ─────────────────────────────────────────
+    /** Gelatin emails the organizer when an invited DJ can be booked, so this reads on open and on coming back, never on a timer. */
+    const refreshInvites = useCallback(async () => {
+        if (!api.listInvites)
+            return;
+        try {
+            const { invites } = await api.listInvites(eventId);
+            setItems((current) => mergeInvites(current, invites));
+        }
+        catch {
+            // The invites already on screen stay; the next read tries again.
+        }
+    }, [api, eventId]);
+    useEffect(() => {
+        void refreshInvites();
+    }, [refreshInvites]);
     // The organizer may have acted in Gelatin's tab, so read as soon as they come back.
     useEffect(() => {
         const onReturn = () => {
-            if (document.visibilityState === "visible")
-                void refresh();
+            if (document.visibilityState !== "visible")
+                return;
+            void refresh();
+            void refreshInvites();
         };
         document.addEventListener("visibilitychange", onReturn);
         window.addEventListener("focus", onReturn);
@@ -92,7 +110,7 @@ export function useLineup({ api, event, returnUrl, initialItems = [], makeADeal 
             document.removeEventListener("visibilitychange", onReturn);
             window.removeEventListener("focus", onReturn);
         };
-    }, [refresh]);
+    }, [refresh, refreshInvites]);
     // ─── Make a Deal: the organizer's standing ─────────────────────────────────
     const communityRef = makeADeal ? event.communityRef : undefined;
     const [standing, setStanding] = useState(null);
@@ -180,16 +198,29 @@ export function useLineup({ api, event, returnUrl, initialItems = [], makeADeal 
             : [...current, createDraft(dj, feeCents, deal, lastNight(current))]);
     }, []);
     // ─── Inviting a DJ who isn't on Gelatin ────────────────────────────────────
-    /** Your backend emails them a link to join. The row stays on the lineup so the organizer remembers who they asked. */
+    /** Gelatin emails them the invitation. The row stays on the lineup so the organizer remembers who they asked. */
     const invite = useCallback(async (input) => {
         const result = await api.inviteTalent({ event, ...input });
+        // Already bookable: no invitation went out, so there is no row. The dialog offers them the night.
+        if (result.status === "already_on_gelatin")
+            return result;
         const email = input.email.trim().toLowerCase();
         setItems((current) => (current.some((item) => item.kind === "invite" && item.email.toLowerCase() === email) ? current : [...current, newInvite(input.name, input.email)]));
-        notifyRef.current?.(result.status === "sent" ? "Invitation sent" : "Already invited", result.status === "sent" ? `We'll tell you when ${input.name.trim()} joins.` : `${input.name.trim()} already has an invitation.`);
+        notifyRef.current?.(result.status === "sent" ? "Invitation sent" : "Already invited", result.status === "sent" ? `We'll email you when ${input.name.trim()} can be booked.` : `${input.name.trim()} already has an invitation.`);
+        void refreshInvites();
         return result;
-    }, [api, event]);
+    }, [api, event, refreshInvites]);
     const removeInvite = useCallback((id) => {
         setItems((current) => current.filter((item) => !(item.kind === "invite" && item.id === id)));
+    }, []);
+    /** An invited DJ who can now be booked goes on the lineup as a draft, and their invite row goes. */
+    const offerInvited = useCallback((dj) => {
+        setSendError(null);
+        setItems((current) => {
+            const taken = current.some((item) => item.kind !== "invite" && item.dj.id === dj.id && !(item.kind === "booking" && isLost(item.status)));
+            const rest = current.filter((item) => !(item.kind === "invite" && item.dj?.id === dj.id));
+            return taken ? rest : [...rest, createDraft(dj, undefined, undefined, lastNight(rest))];
+        });
     }, []);
     const removeDraft = useCallback((djId) => {
         setSendError(null);
@@ -445,6 +476,7 @@ export function useLineup({ api, event, returnUrl, initialItems = [], makeADeal 
         updateDraft,
         invite,
         removeInvite,
+        offerInvited,
         sendOffers,
         startCheckout,
         completeCheckout,
